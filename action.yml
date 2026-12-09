@@ -2,7 +2,7 @@ name: bench-kit lint
 description: Check a bench repo against the bench standard (bench-kit lint, rules BL001-BL013).
 inputs:
   args:
-    description: Extra arguments for bench-kit lint, e.g. --warn-only
+    description: Extra arguments for bench-kit lint on one line, e.g. --warn-only. Split on whitespace only; quotes are not parsed.
     required: false
     default: ""
   path:
