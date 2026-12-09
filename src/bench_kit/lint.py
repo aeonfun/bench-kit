@@ -51,13 +51,30 @@ class Finding:
         return RULES[self.rule][0]
 
     def annotation(self) -> str:
+        # Paths and messages come from repo text: escape them so they can not
+        # end the annotation or start a new workflow command line.
         cmd = "error" if self.level == "error" else "warning"
-        loc = f"file={self.path}" + (f",line={self.line}" if self.line else "")
-        return f"::{cmd} {loc},title={self.rule}::{self.message}"
+        loc = f"file={_gha_prop(self.path)}" + (f",line={self.line}" if self.line else "")
+        return f"::{cmd} {loc},title={_gha_prop(self.rule)}::{_gha_data(self.message)}"
 
     def plain(self) -> str:
-        loc = self.path + (f":{self.line}" if self.line else "")
-        return f"{loc}: {self.rule} {self.level}: {self.message}"
+        # The runner also reads plain stdout for ::commands, so keep each finding on one line.
+        loc = _one_line(self.path) + (f":{self.line}" if self.line else "")
+        return f"{loc}: {self.rule} {self.level}: {_one_line(self.message)}"
+
+
+def _gha_data(s: str) -> str:
+    """Escape the message part of a GitHub workflow command."""
+    return s.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def _gha_prop(s: str) -> str:
+    """Escape a property value (file=, title=) of a GitHub workflow command."""
+    return _gha_data(s).replace(":", "%3A").replace(",", "%2C")
+
+
+def _one_line(s: str) -> str:
+    return s.replace("\r", "\\r").replace("\n", "\\n")
 
 
 class Linter:

@@ -15,9 +15,24 @@ runs:
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: "3.12"
+    # Inputs reach the scripts only through env, never as ${{ }} inside run:,
+    # so input text is never parsed as shell code.
     - name: Install bench-kit
       shell: bash
-      run: python -m pip install --quiet "${{ github.action_path }}"
+      env:
+        BENCH_KIT_ACTION_PATH: ${{ github.action_path }}
+      # -I and a neutral working dir: files in the caller's checkout
+      # (a planted pip.py, say) can not shadow the modules pip imports.
+      run: |
+        cd "$RUNNER_TEMP"
+        python -I -m pip install --quiet "$BENCH_KIT_ACTION_PATH"
     - name: bench-kit lint
       shell: bash
-      run: bench-kit lint "${{ inputs.path }}" --format github ${{ inputs.args }}
+      env:
+        BENCH_KIT_PATH: ${{ inputs.path }}
+        BENCH_KIT_ARGS: ${{ inputs.args }}
+      # args is split on whitespace into plain words: no globbing, no
+      # command substitution, no ; or |.
+      run: |
+        read -r -a extra <<< "$BENCH_KIT_ARGS"
+        bench-kit lint "$BENCH_KIT_PATH" --format github "${extra[@]}"
